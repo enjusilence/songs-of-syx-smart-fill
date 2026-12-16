@@ -1,0 +1,7 @@
+VERSION: "0.3.0",
+NAME: "Smart Fill",
+DESC: "A terrain-aware flood fill brush for farms, pastures, woodcutters, fisheries and mines.",
+AUTHOR: "EnjuSilence",
+INFO: "For Songs of Syx v0.71.95. Select the green Smart Fill brush during room planning.",
+GAME_VERSION_MAJOR: 71,
+GAME_VERSION_MINOR: 95,

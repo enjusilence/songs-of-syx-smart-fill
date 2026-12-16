@@ -1,0 +1,9 @@
+.tools/
+build/
+dist/
+*.jar
+*.zip
+.idea/
+.vscode/
+*.iml
+local.properties
