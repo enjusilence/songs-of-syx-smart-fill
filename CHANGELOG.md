@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+- Improved mountain-only placement for Balticrawler pastures to maximize productive mountain area. The brush can include the one-tile perimeter outside mountains, including diagonals.
+- Added minimum moisture filtering for indoor farms and pastures (20% by default, including perimeter tiles).
+- Migrated the previous hidden indoor moisture defaults while preserving other saved settings.
+- Added isolated DEV packaging and tests for terrain boundaries, moisture, migration, and build settings.
+
 ## 0.3.0 - First public release
 
 - A separate bounded, terrain-aware Smart Fill brush, with native preview and size controls.

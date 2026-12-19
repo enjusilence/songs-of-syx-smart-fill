@@ -1,8 +1,8 @@
 package smartfill.core;
 
 public enum Production {
-    FARM(75,70,12,true), INDOOR_FARM(0,0,12,true),
-    PASTURE(75,50,12,true), INDOOR_PASTURE(0,0,12,true),
+    FARM(75,70,12,true), INDOOR_FARM(0,20,12,true),
+    PASTURE(75,50,12,true), INDOOR_PASTURE(0,20,12,true),
     WOODCUTTER(100,50,12,true), FISHERY(0,0,12,true), MINE(0,0,12,true);
 
     private final Profile defaults;

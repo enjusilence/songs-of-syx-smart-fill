@@ -13,6 +13,9 @@ public final class CoreTest {
     }
     private static Request req(int x,int y,int radius) { return new Request(15,15,x,y,radius,0,null,2047,55); }
     public static void main(String[] args) throws Exception {
+        check(Production.INDOOR_PASTURE.defaults().moisture()==20,"indoor pasture starts at 20% moisture");
+        check(Production.INDOOR_FARM.defaults().moisture()==20,"indoor farm starts at 20% moisture");
+        indoorTerrain();
         var all=search(req(7,7,3),(x,y)->ELIGIBLE);
         check(all.size()==29,"radius 3 circle");
         check(new HashSet<>(all).size()==all.size(),"no duplicates");
@@ -115,11 +118,81 @@ public final class CoreTest {
                 "removed fish threshold does not affect stored radius");
             restored.put(Production.FARM,new Production.Profile(125,123,12,true));
             check(restored.get(Production.FARM).quality()==110,"old impossible soil threshold clamps");
+            Files.writeString(path,"""
+                {"version":1,
+                 "INDOOR_PASTURE":{"quality":0,"moisture":0,"radius":35,"mountainOnly":false},
+                 "INDOOR_FARM":{"quality":0,"moisture":0,"radius":8,"mountainOnly":true},
+                 "FARM":{"quality":75,"moisture":0,"radius":22,"mountainOnly":true}}
+                """);
+            restored.load();
+            check(restored.get(Production.INDOOR_PASTURE).equals(new Production.Profile(0,20,35,false)),
+                "legacy indoor pasture gets new default without changing radius or toggle");
+            check(restored.get(Production.INDOOR_FARM).equals(new Production.Profile(0,20,8,true)),
+                "legacy indoor farm gets new default without changing radius or toggle");
+            check(restored.get(Production.FARM).moisture()==0,"legacy outdoor zero moisture is preserved");
+            restored.put(Production.INDOOR_PASTURE,new Production.Profile(0,0,35,false));
+            restored.save();
+            restored.load();
+            check(restored.get(Production.INDOOR_PASTURE).moisture()==0,"explicit zero in new settings survives reload");
             Files.writeString(path,"broken");
             restored.load();
             check(restored.get(Production.FARM).equals(Production.FARM.defaults()),"recover malformed config");
         } finally { Files.deleteIfExists(path); Files.deleteIfExists(temp); }
         System.out.println("Core tests passed: "+cases);
+    }
+
+    private static void indoorTerrain() {
+        var pasture=Production.INDOOR_PASTURE;
+        var farm=Production.INDOOR_FARM;
+        var profile=pasture.defaults();
+        TilePredicate mountain=(x,y)->x==7&&y==7;
+        check(IndoorTerrain.suitable(pasture,profile,7,7,15,15,mountain,20),"mountain at exact moisture threshold");
+        check(IndoorTerrain.suitable(pasture,profile,8,7,15,15,mountain,20),"orthogonal outer perimeter");
+        check(IndoorTerrain.suitable(pasture,profile,8,8,15,15,mountain,20),"diagonal outer perimeter");
+        check(!IndoorTerrain.suitable(pasture,profile,9,7,15,15,mountain,100),"never extend more than one tile from mountain");
+        check(!IndoorTerrain.suitable(pasture,profile,7,7,15,15,mountain,19),"dry mountain rejected");
+        check(!IndoorTerrain.suitable(pasture,profile,8,7,15,15,mountain,19),"dry outer perimeter rejected");
+        check(!IndoorTerrain.suitable(farm,farm.defaults(),8,7,15,15,mountain,100),"mushroom farm remains mountain only");
+        check(!IndoorTerrain.suitable(farm,farm.defaults(),7,7,15,15,mountain,19),"mushroom farm checks moisture");
+        var any=new Production.Profile(0,20,12,false);
+        check(IndoorTerrain.suitable(pasture,any,9,7,15,15,mountain,20),"toggle off permits ordinary indoor terrain");
+        check(!IndoorTerrain.suitable(pasture,any,9,7,15,15,mountain,19),"toggle off still checks moisture");
+        check(IndoorTerrain.suitable(farm,any,9,7,15,15,mountain,20),"mushroom toggle off permits ordinary indoor terrain");
+        check(!IndoorTerrain.suitable(farm,any,9,7,15,15,mountain,19),"mushroom toggle off still checks moisture");
+        TilePredicate corner=(x,y)->{
+            if(x<0||y<0||x>=15||y>=15) throw new AssertionError("outside map terrain query");
+            return x==1&&y==1;
+        };
+        check(IndoorTerrain.suitable(pasture,profile,0,0,15,15,corner,20),"diagonal mountain neighbor at map corner");
+        check(!IndoorTerrain.suitable(pasture,profile,14,14,15,15,corner,20),"opposite map corner does not wrap");
+        check(!IndoorTerrain.suitable(pasture,profile,-1,0,15,15,corner,20),"outside candidate rejected without terrain query");
+        var eligible=roomTiles((x,y)->false,
+            (x,y)->IndoorTerrain.suitable(pasture,profile,x,y,15,15,mountain,20),(x,y)->true);
+        var result=search(req(7,7,4),eligible);
+        check(result.size()==9 && result.contains(new Point(6,6)) && result.contains(new Point(8,8)),"single mountain has a full 3x3 footprint");
+        check(search(req(7,7,1),eligible).size()==5,"radius bounds total footprint including diagonal perimeter");
+        check(search(new Request(15,15,7,7,4,0,null,4,55),eligible).size()==4,"room count cap still applies");
+        var blocked=roomTiles((x,y)->false,
+            (x,y)->IndoorTerrain.suitable(pasture,profile,x,y,15,15,mountain,20),(x,y)->x!=8);
+        check(search(req(7,7,4),blocked).size()==6,"native blockers override mountain adjacency");
+        var existing=roomTiles((x,y)->x==7&&y==7,
+            (x,y)->IndoorTerrain.suitable(pasture,profile,x,y,15,15,mountain,x==7&&y==7?0:20),(x,y)->true);
+        check(search(new Request(15,15,7,7,4,1,new Bounds(7,7,7,7),20,55),existing).size()==8,
+            "existing dry seed still expands into qualifying perimeter");
+        TilePredicate twoNear=(x,y)->y==7&&(x==4||x==7);
+        var near=roomTiles((x,y)->false,
+            (x,y)->IndoorTerrain.suitable(pasture,profile,x,y,15,15,twoNear,20),(x,y)->true);
+        check(search(req(4,7,6),near).size()==18,"one-tile perimeters can connect nearby mountains");
+        TilePredicate twoFar=(x,y)->y==7&&(x==4||x==8);
+        var far=roomTiles((x,y)->false,
+            (x,y)->IndoorTerrain.suitable(pasture,profile,x,y,15,15,twoFar,20),(x,y)->true);
+        check(search(req(4,7,6),far).size()==9,"cannot cross a gap beyond the mountain perimeter");
+        TilePredicate notch=(x,y)->x>=5&&x<=9&&y>=5&&y<=9&&!(x==7&&y<=6);
+        var concave=roomTiles((x,y)->false,
+            (x,y)->IndoorTerrain.suitable(pasture,profile,x,y,15,15,notch,20),(x,y)->true);
+        var filled=search(req(7,7,6),concave);
+        check(filled.size()==49 && filled.contains(new Point(7,5)),"concave mountain notch can naturally be filled");
+        check(filled.equals(search(req(7,7,6),concave)),"mountain preview is deterministic");
     }
 }
 

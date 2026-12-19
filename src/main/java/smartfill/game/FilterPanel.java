@@ -30,8 +30,13 @@ final class FilterPanel extends GuiSection {
                 @Override protected void renAction() { selectedSet(profiles.profile().mountainOnly()); }
                 @Override protected void clickA() { profiles.mountainOnly(!profiles.profile().mountainOnly()); }
             };
-            mountain.hoverInfoSet("Only add tiles inside mountains. Turn off to allow any placeable indoor room tile.");
+            mountain.hoverInfoSet(kind==Production.INDOOR_PASTURE?
+                "Add mountain tiles and their immediate neighbors, including diagonals. Turn off to allow any placeable indoor room tile.":
+                "Only add tiles inside mountains. Turn off to allow any placeable indoor room tile.");
             content.add(mountain,0,0);
+            var moistureHeader=new GHeader("Min. moisture");
+            content.addDown(4*C.SG,row(moistureHeader,moistureHeader.body().width()+8*C.SG,300,false,
+                ()->profiles.profile().moisture(),profiles::moisture));
         } else if(kind==Production.MINE) {
             var mode=new GuiSection();
             var label=new GHeader("Deposit");
@@ -73,7 +78,7 @@ final class FilterPanel extends GuiSection {
         if(kind==Production.FISHERY) content.add(footer,0,0);
         else content.addDown(6*C.SG,footer);
         var background=new GPanel();
-        background.setTitle("Smart Fill");
+        background.setTitle(BuildFlavor.isDev()?"Smart Fill DEV":"Smart Fill");
         background.inner().set(content.body());
         add(background);
         add(content);

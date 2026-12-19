@@ -4,7 +4,7 @@ A terrain-aware flood fill brush for Songs of Syx. Draw farms, pastures,
 woodcutters, mines and fisheries over suitable terrain without painting every
 tile by hand.
 
-- **Version:** 0.3.0 (first public release)
+- **Version:** 0.3.1
 - **Game version:** Songs of Syx v0.71.95
 
 ## Features
@@ -15,7 +15,8 @@ tile by hand.
 | Woodcutters | Minimum forest quality and moisture |
 | Mines | Any or Max ore richness, for the selected mineral |
 | Fisheries | Placeable shallow water; radius only |
-| Indoor farms and pastures | Optional mountain-only filter |
+| Indoor farms | Minimum moisture; optional mountain-only filter |
+| Balticrawler pastures | Minimum moisture; optional mountain-only filter including a one-tile perimeter |
 
 - Set an exact percentage with the native input prompt, or use the slider.
   Soil controls follow the game's actual fertility tiers; other percentage
@@ -30,6 +31,10 @@ tile by hand.
 
 The brush searches within a circular radius (1-55 tiles), using four-way
 connectivity. Native placement restrictions and room size limits still apply.
+
+For Balticrawler pastures, Mountain only can include tiles immediately outside
+mountains, freeing mountain terrain for productive pasture tiles. Minimum
+moisture applies to the whole selected area, including its perimeter.
 
 ## Manual installation
 
@@ -63,6 +68,8 @@ Provide the local Songs of Syx game JAR, which is not distributed here.
 The build compiles Java source, runs pure core tests and a headless game
 brush ABI test, then produces `dist/Smart Fill/`. It does not install
 the mod or start the game.
+
+Use `./build.ps1 -Dev` for a separately named development build.
 
 ## Implementation
 

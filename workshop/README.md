@@ -31,8 +31,11 @@ until the downloadable package has been tested.
 
 ## Updating
 
-Keep the existing `dist/smart-fill.vdf` file or supply the original item ID
-using `-PublishedFileId`. Otherwise SteamCMD creates a new entry. To generate
-a public update configuration, run `workshop/prepare-upload.ps1 -Visibility Public`.
-Never include the staging config, source archive, JDK, game files or other
+Build the release with `./build.ps1` (without `-Dev`). Run
+`./workshop/prepare-update.ps1 -PublishedFileId 3857460739 -ChangeNote "Version 0.3.1"`
+and paste its printed `workshop_build_item` command into SteamCMD after signing in.
+The update VDF contains only the existing item ID, content folder and change
+note. It does not change the existing item's title, description, preview or
+visibility. Never use ID zero or the DEV package for a public update.
+Do not include staging configs, source archives, JDK, game files or other
 development directories in the content directory.

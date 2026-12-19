@@ -16,6 +16,7 @@ import settlement.room.industry.woodcutter.ROOM_WOODCUTTER;
 import snake2d.util.datatypes.AREA;
 import snake2d.util.map.MAP_SETTER;
 import smartfill.core.FloodSearch;
+import smartfill.core.IndoorTerrain;
 import smartfill.core.BrushProfiles;
 import smartfill.core.Production;
 import smartfill.core.MineMode;
@@ -30,7 +31,7 @@ public final class SmartFillRuntime {
     private static Field instanceField;
     private SmartFillRuntime() {}
     static void loadProfiles() {
-        var store=new ProfileStore(PATHS.local().SETTINGS.get().resolve("SmartFill.json"));
+        var store=new ProfileStore(PATHS.local().SETTINGS.get().resolve(BuildFlavor.settingsFileName()));
         profiles=new BrushProfiles(store);
         try { store.load(); }
         catch(IOException e) { System.err.println("Smart Fill: cannot load settings: "+e); }
@@ -51,7 +52,8 @@ public final class SmartFillRuntime {
             case FARM,PASTURE -> g.MAP.get(x,y).farm*100>=p.quality() && g.MOISTURE_TOT.get(x,y)*100>=p.moisture();
             case WOODCUTTER -> (g.types.FOREST.is(x,y)?100:g.MAP.get(x,y).vegitation*25)>=p.quality()
                 && g.MOISTURE_TOT.get(x,y)*100>=p.moisture();
-            case INDOOR_FARM,INDOOR_PASTURE -> !p.mountainOnly()||SETT.TERRAIN().MOUNTAIN.isMountain(x,y);
+            case INDOOR_FARM,INDOOR_PASTURE -> IndoorTerrain.suitable(kind,p,x,y,SETT.TWIDTH,SETT.THEIGHT,
+                SETT.TERRAIN().MOUNTAIN::isMountain,g.MOISTURE_TOT.get(x,y)*100);
             case FISHERY -> SETT.TERRAIN().WATER.SHALLOW.is(x,y);
             case MINE -> MineMode.fromQuality(p.quality()).allows(
                 SETT.MINERALS().getter.get(x,y)==((ROOM_MINE)blue).minable,

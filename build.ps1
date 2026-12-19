@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$GameJar = 'D:\Games\Steam\steamapps\common\Songs of Syx\SongsOfSyx.jar',
-    [string]$Jdk = $env:JAVA_HOME
+    [string]$Jdk = $env:JAVA_HOME,
+    [switch]$Dev
 )
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
@@ -39,12 +40,18 @@ try {
     Run-Checked $javac (@('--release','21','-encoding','UTF-8','-cp',"$classes;$GameJar",'-d',$tests) + $testSources)
     Run-Checked $java @('-ea','-cp',"$tests;$classes;$GameJar",'smartfill.core.CoreTest')
     Run-Checked $java @('-ea','-cp',"$tests;$classes;$GameJar",'smartfill.game.BrushRegistrationTest')
-    $out = Join-Path $PSScriptRoot 'dist/Smart Fill'
+    Run-Checked $java @('-ea','-cp',"$tests;$classes;$GameJar",'smartfill.game.BuildFlavorTest','SmartFill.json')
+    if ($Dev) {
+        Set-Content -LiteralPath (Join-Path $classes 'smartfill/dev-build') -Value DEV -Encoding ascii
+    }
+    $out = Join-Path $PSScriptRoot $(if ($Dev) { 'dist/Smart Fill DEV' } else { 'dist/Smart Fill' })
     $scripts = Join-Path $out 'V71/script'
     New-Item -ItemType Directory -Force $scripts | Out-Null
     $archive = Join-Path $scripts 'SmartFill.jar'
     Run-Checked $jar @('--create','--file',$archive,'-C',$classes,'.')
-    Copy-Item 'mod/_Info.txt' (Join-Path $out '_Info.txt') -Force
+    $settingsFile = if ($Dev) { 'SmartFillDev.json' } else { 'SmartFill.json' }
+    Run-Checked $java @('-ea','-cp',"$tests;$archive;$GameJar",'smartfill.game.BuildFlavorTest',$settingsFile)
+    Copy-Item $(if ($Dev) { 'mod/_Info.dev.txt' } else { 'mod/_Info.txt' }) (Join-Path $out '_Info.txt') -Force
     Copy-Item 'LICENSE' (Join-Path $out 'LICENSE.txt') -Force
-    Write-Host "Release package: $out"
+    Write-Host "$(if ($Dev) { 'DEV' } else { 'Release' }) package: $out"
 } finally { Pop-Location }

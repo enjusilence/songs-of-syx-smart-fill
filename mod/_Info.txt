@@ -1,4 +1,4 @@
-VERSION: "0.3.0",
+VERSION: "0.3.1",
 NAME: "Smart Fill",
 DESC: "A terrain-aware flood fill brush for farms, pastures, woodcutters, fisheries and mines.",
 AUTHOR: "EnjuSilence",
