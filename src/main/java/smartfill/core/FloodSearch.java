@@ -27,10 +27,10 @@ public final class FloodSearch {
             return canPlace.test(x,y)?Tile.ELIGIBLE:Tile.BLOCKED;
         };
     }
-    public record Request(int width, int height, int x, int y, int radius,
+    public record Request(int width, int height, int x, int y, int diameter,
                           int existingCount, Bounds existingBounds, int maxCount, int maxDimension) {
         public Request {
-            if (width <= 0 || height <= 0 || radius < 0 || radius > 256 ||
+            if (width <= 0 || height <= 0 || diameter < 1 || diameter > 16 ||
                 existingCount < 0 || maxCount < 0 || maxDimension <= 0 ||
                 (existingCount > 0) != (existingBounds != null))
                 throw new IllegalArgumentException("Invalid flood request");
@@ -40,8 +40,9 @@ public final class FloodSearch {
     public static List<Point> search(Request r, Tiles tiles) {
         if (r.x < 0 || r.x >= r.width || r.y < 0 || r.y >= r.height ||
             r.existingCount >= r.maxCount) return List.of();
-        int left=Math.max(0,r.x-r.radius), right=Math.min(r.width-1,r.x+r.radius);
-        int top=Math.max(0,r.y-r.radius), bottom=Math.min(r.height-1,r.y+r.radius);
+        int low=r.diameter/2, high=(r.diameter-1)/2;
+        int left=Math.max(0,r.x-low), right=Math.min(r.width-1,r.x+high);
+        int top=Math.max(0,r.y-low), bottom=Math.min(r.height-1,r.y+high);
         int w=right-left+1, h=bottom-top+1;
         boolean[] seen=new boolean[w*h];
         int[] queue=new int[w*h];
@@ -51,6 +52,9 @@ public final class FloodSearch {
         queue[write++]=start;
         Bounds bounds=r.existingBounds;
         var added=new ArrayList<Point>();
+        // Double the coordinates: even native brushes center half a tile up and left.
+        int offset=low-high;
+        int diameterSquared=r.diameter*r.diameter;
         int[] dx={0,1,0,-1}, dy={-1,0,1,0};
         while (read<write && r.existingCount+added.size()<r.maxCount) {
             int idx=queue[read++], x=left+idx%w, y=top+idx/w;
@@ -65,8 +69,8 @@ public final class FloodSearch {
             for(int i=0;i<4;i++) {
                 int nx=x+dx[i], ny=y+dy[i];
                 if(nx<left||nx>right||ny<top||ny>bottom) continue;
-                int a=nx-r.x,b=ny-r.y;
-                if(a*a+b*b>r.radius*r.radius) continue;
+                int a=2*(nx-r.x)+offset,b=2*(ny-r.y)+offset;
+                if(a*a+b*b>diameterSquared) continue;
                 int n=(ny-top)*w+nx-left;
                 if(!seen[n]) { seen[n]=true; queue[write++]=n; }
             }
@@ -74,5 +78,3 @@ public final class FloodSearch {
         return List.copyOf(added);
     }
 }
-
-

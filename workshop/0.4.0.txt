@@ -1,0 +1,6 @@
+Smart Fill 0.4.0 — Foundation and native brush sizes
+
+• Added Min. foundation for heavy buildings with a drawable area. The default is 67%. Choose 100% for the best ground or 0% to allow all ground.
+• Fixed the one-tile bumps on all four sides of the brush. Smart Fill now matches the vanilla round brush from 1×1 to 16×16.
+• Use the game's normal brush size controls. Your filters carry over, but old per-room radii no longer apply.
+• Removed the Radius label, moved Reset to the bottom right and hid the empty panel for fisheries.

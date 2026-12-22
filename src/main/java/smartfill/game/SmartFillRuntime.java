@@ -15,6 +15,7 @@ import settlement.room.industry.mine.ROOM_MINE;
 import settlement.room.industry.woodcutter.ROOM_WOODCUTTER;
 import snake2d.util.datatypes.AREA;
 import snake2d.util.map.MAP_SETTER;
+import smartfill.core.FilterValues;
 import smartfill.core.FloodSearch;
 import smartfill.core.IndoorTerrain;
 import smartfill.core.BrushProfiles;
@@ -44,6 +45,8 @@ public final class SmartFillRuntime {
         if(blue instanceof ROOM_WOODCUTTER) return Production.WOODCUTTER;
         if(blue instanceof ROOM_FISHERY) return Production.FISHERY;
         if(blue instanceof ROOM_MINE) return Production.MINE;
+        if(blue!=null && blue.constructor()!=null && blue.constructor().usesArea()
+            && blue.constructor().isHeavy()) return Production.BUILDING;
         return null;
     }
     private static boolean suitable(Production kind,Production.Profile p,RoomBlueprintImp blue,int x,int y) {
@@ -54,6 +57,7 @@ public final class SmartFillRuntime {
                 && g.MOISTURE_TOT.get(x,y)*100>=p.moisture();
             case INDOOR_FARM,INDOOR_PASTURE -> IndoorTerrain.suitable(kind,p,x,y,SETT.TWIDTH,SETT.THEIGHT,
                 SETT.TERRAIN().MOUNTAIN::isMountain,g.MOISTURE_TOT.get(x,y)*100);
+            case BUILDING -> FilterValues.allowsFoundation(SETT.ENV().foundation.get(x,y),p.quality());
             case FISHERY -> SETT.TERRAIN().WATER.SHALLOW.is(x,y);
             case MINE -> MineMode.fromQuality(p.quality()).allows(
                 SETT.MINERALS().getter.get(x,y)==((ROOM_MINE)blue).minable,
@@ -77,12 +81,12 @@ public final class SmartFillRuntime {
         var kind=kind(blue);
         if(kind==null) return;
         var profile=profiles.profile(kind);
-        int radius=BrushProfiles.radius(size);
+        int diameter=Math.clamp(size,0,15)+1;
         int count=placer.size();
         FloodSearch.Bounds bounds;
         try { bounds=count==0?null:existingBounds(placer); }
         catch(ReflectiveOperationException e) { return; }
-        var request=new FloodSearch.Request(SETT.TWIDTH,SETT.THEIGHT,x,y,radius,count,bounds,Room.MAX_SIZE-1,Room.MAX_DIM);
+        var request=new FloodSearch.Request(SETT.TWIDTH,SETT.THEIGHT,x,y,diameter,count,bounds,Room.MAX_SIZE-1,Room.MAX_DIM);
         var tiles=FloodSearch.roomTiles(placement.embryo::is,(tx,ty)->suitable(kind,profile,blue,tx,ty),
             (tx,ty)->PLACEMENT.placable(tx,ty,blue,placer.buildOnWalls.is())==null &&
                 blue.constructor().placable(tx,ty,null,null)==null);

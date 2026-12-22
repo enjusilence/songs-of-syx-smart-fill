@@ -31,9 +31,20 @@ until the downloadable package has been tested.
 
 ## Updating
 
-Build the release with `./build.ps1` (without `-Dev`). Run
-`./workshop/prepare-update.ps1 -PublishedFileId 3857460739 -ChangeNote "Version 0.3.1"`
-and paste its printed `workshop_build_item` command into SteamCMD after signing in.
+Build the release with `./build.ps1` without `-Dev`. Save the patch notes as
+`workshop/<version>.txt` using the version in the release metadata. Run the
+following from the repository root to prepare the local update file.
+
+```powershell
+$metadata = Get-Content './dist/Smart Fill/_Info.txt' -Raw -ErrorAction Stop
+if ($metadata -notmatch '(?m)^VERSION:\s*"(\d+\.\d+\.\d+)"') { throw 'Missing release version' }
+$version = $Matches[1]
+$notes = (Get-Content "./workshop/$version.txt" -Raw -Encoding utf8 -ErrorAction Stop).Trim()
+./workshop/prepare-update.ps1 -PublishedFileId 3857460739 -ChangeNote $notes
+```
+
+When publishing, paste the printed `workshop_build_item` command into SteamCMD after signing in.
+Update the Workshop description separately using `workshop/description.bbcode`.
 The update VDF contains only the existing item ID, content folder and change
 note. It does not change the existing item's title, description, preview or
 visibility. Never use ID zero or the DEV package for a public update.

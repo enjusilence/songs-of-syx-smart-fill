@@ -1,8 +1,31 @@
 package smartfill.game;
 
+import java.util.HashSet;
+import smartfill.core.FloodSearch;
+import smartfill.core.FloodSearch.Point;
+import snake2d.util.map.MAP_SETTER;
 import view.tool.PLACER_TYPE;
 
 public final class BrushRegistrationTest {
+    private static void compareNativeBrush() throws Exception {
+        var paint=PLACER_TYPE.class.getDeclaredMethod("paint",int.class,int.class,int.class,int.class,int.class,MAP_SETTER.class);
+        paint.setAccessible(true);
+        var expected=new HashSet<Point>();
+        var area=new MAP_SETTER() {
+            public MAP_SETTER set(int i) { throw new AssertionError("unexpected index"); }
+            public MAP_SETTER set(int x,int y) { expected.add(new Point(x,y)); return this; }
+        };
+        for(int step=0;step<16;step++) {
+            int diameter=step+1, side=diameter+2, center=diameter/2+1;
+            expected.clear();
+            paint.invoke(PLACER_TYPE.BRUSH,center,center,center,center,step,area);
+            var request=new FloodSearch.Request(side,side,center,center,diameter,0,null,side*side,side);
+            var actual=FloodSearch.search(request,(x,y)->FloodSearch.Tile.ELIGIBLE);
+            if(!expected.equals(new HashSet<>(actual))) throw new AssertionError("native brush mismatch at diameter "+diameter);
+        }
+        System.out.println("Native brush footprints: PASS (16 sizes)");
+    }
+
     public static void main(String[] args) throws Exception {
         int count=PLACER_TYPE.all.size();
         var original=PLACER_TYPE.FILL;
@@ -18,7 +41,7 @@ public final class BrushRegistrationTest {
         if(BrushRegistration.install()!=brush || PLACER_TYPE.all.size()!=count+1)
             throw new AssertionError("duplicate registration");
         new NativeBrushAccess();
+        compareNativeBrush();
         System.out.println("Game ABI registration: PASS ("+count+" vanilla brushes preserved, 1 new brush)");
     }
 }
-

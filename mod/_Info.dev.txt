@@ -1,6 +1,6 @@
-VERSION: "0.3.1-dev",
+VERSION: "0.4.0-dev",
 NAME: "Smart Fill DEV",
-DESC: "Development build: terrain-aware connected room planning with mountain pasture edges and indoor moisture filters.",
+DESC: "Development build: terrain-aware connected room planning with a minimum foundation filter and native round brush shapes.",
 AUTHOR: "EnjuSilence",
 INFO: "Experimental build for Songs of Syx v0.71.95. Enable only one version of Smart Fill at a time.",
 GAME_VERSION_MAJOR: 71,

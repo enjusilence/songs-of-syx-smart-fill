@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — Foundation filters and native brush sizes
+
+- Use Smart Fill when drawing heavy buildings that take Foundation into account. The shared minimum defaults to 67%. Choose 0%, 33%, 50%, 67% or 100% to match the terrain.
+- The round brush now matches all 16 vanilla sizes, from 1×1 to 16×16. This removes the single-tile bumps on all four sides and makes the largest sizes smaller than in 0.3.1.
+- Use the game's brush controls to resize Smart Fill. Existing room filters carry over. The mod ignores old per-room radii and no longer displays Radius.
+- Reset sits at the bottom right and restores only the current category's filters. Fisheries have no filters, so the panel stays hidden.
+
 ## 0.3.1
 
 - Improved mountain-only placement for Balticrawler pastures to maximize productive mountain area. The brush can include the one-tile perimeter outside mountains, including diagonals.

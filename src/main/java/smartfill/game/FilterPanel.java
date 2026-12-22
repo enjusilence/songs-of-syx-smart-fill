@@ -16,14 +16,14 @@ import smartfill.core.BrushProfiles;
 import smartfill.core.FilterValues;
 import smartfill.core.MineMode;
 import smartfill.core.Production;
-import smartfill.core.SoilLevels;
+import smartfill.core.TerrainLevels;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
 /** A native GuiSection: click/drag handling stays with the game's tool manager. */
 final class FilterPanel extends GuiSection {
-    FilterPanel(Production kind,BrushProfiles profiles,Runnable reset) {
+    FilterPanel(Production kind,BrushProfiles profiles) {
         var content=new GuiSection();
         if(kind==Production.INDOOR_FARM || kind==Production.INDOOR_PASTURE) {
             var mountain=new GButt.ButtPanel("Mountain only") {
@@ -35,8 +35,12 @@ final class FilterPanel extends GuiSection {
                 "Only add tiles inside mountains. Turn off to allow any placeable indoor room tile.");
             content.add(mountain,0,0);
             var moistureHeader=new GHeader("Min. moisture");
-            content.addDown(4*C.SG,row(moistureHeader,moistureHeader.body().width()+8*C.SG,300,false,
+            content.addDown(4*C.SG,row(moistureHeader,moistureHeader.body().width()+8*C.SG,300,null,
                 ()->profiles.profile().moisture(),profiles::moisture));
+        } else if(kind==Production.BUILDING) {
+            var header=new GHeader("Min. foundation");
+            content.add(row(header,header.body().width()+8*C.SG,kind.maxQuality(),TerrainLevels.FOUNDATION,
+                ()->profiles.profile().quality(),profiles::quality),0,0);
         } else if(kind==Production.MINE) {
             var mode=new GuiSection();
             var label=new GHeader("Deposit");
@@ -58,25 +62,14 @@ final class FilterPanel extends GuiSection {
             boolean soil=kind==Production.FARM||kind==Production.PASTURE;
             var moistureHeader=new GHeader("Min. moisture");
             int column=Math.max(header.body().width(),moistureHeader.body().width())+8*C.SG;
-            content.add(row(header,column,kind.maxQuality(),soil,()->profiles.profile().quality(),profiles::quality),0,0);
-            content.addDown(4*C.SG,row(moistureHeader,column,300,false,()->profiles.profile().moisture(),profiles::moisture));
+            content.add(row(header,column,kind.maxQuality(),soil?TerrainLevels.SOIL:null,()->profiles.profile().quality(),profiles::quality),0,0);
+            content.addDown(4*C.SG,row(moistureHeader,column,300,null,()->profiles.profile().moisture(),profiles::moisture));
         }
-        var footer=new GuiSection();
-        var radiusHeader=new GHeader("Radius");
-        var radius=new FixedText(new GText(UI.FONT().H2,32), "55 tiles", false,
-            text->text.add(profiles.profile().radius()).add(" tiles"));
         var defaults=new GButt.ButtPanel("Reset") {
-            @Override protected void clickA() { reset.run(); }
+            @Override protected void clickA() { profiles.reset(); }
         };
-        defaults.hoverInfoSet("Restore the defaults for this production.");
-        int radiusX=radiusHeader.body().width()+8*C.SG;
-        int width=Math.max(content.body().width(),radiusX+radius.body().width()+16*C.SG+defaults.body().width());
-        int h=Math.max(defaults.body().height(),Math.max(radiusHeader.body().height(),radius.body().height()));
-        addCentered(footer,radiusHeader,0,h);
-        addCentered(footer,radius,radiusX,h);
-        addCentered(footer,defaults,width-defaults.body().width(),h);
-        if(kind==Production.FISHERY) content.add(footer,0,0);
-        else content.addDown(6*C.SG,footer);
+        defaults.hoverInfoSet("Restore the defaults for this room category.");
+        content.add(defaults,content.body().x2()-defaults.body().width(),content.body().y2()+6*C.SG);
         var background=new GPanel();
         background.setTitle(BuildFlavor.isDev()?"Smart Fill DEV":"Smart Fill");
         background.inner().set(content.body());
@@ -95,22 +88,22 @@ final class FilterPanel extends GuiSection {
         row.add(item,x,(height-item.body().height())/2);
     }
 
-    private static GuiSection row(GHeader header,int column,int max,boolean soil,IntSupplier get,IntConsumer set) {
+    private static GuiSection row(GHeader header,int column,int max,TerrainLevels levels,IntSupplier get,IntConsumer set) {
         var row=new GuiSection();
         var in=new INTE() {
             @Override public int get() { return get.getAsInt(); }
             @Override public int min() { return 0; }
             @Override public int max() { return max; }
             @Override public void set(int value) { set.accept(Math.clamp(value,0,max)); }
-            @Override public void inc(int delta) { set.accept(soil?SoilLevels.increment(get(),delta):FilterValues.increment(get(),delta,max)); }
+            @Override public void inc(int delta) { set.accept(levels!=null?levels.increment(get(),delta):FilterValues.increment(get(),delta,max)); }
             @Override public DOUBLE_MUTABLE setD(double fraction) {
                 int value=(int)Math.round(fraction*max);
-                set(soil?SoilLevels.snap(value):FilterValues.snap(value,max));
+                set(levels!=null?levels.snap(value):FilterValues.snap(value,max));
                 return this;
             }
         };
         var slider=new GSliderInt(in,145*C.SG,true,true);
-        var value=new FixedText(new GText(UI.FONT().S,32),"300%",true,
+        var value=new FixedText(new GText(UI.FONT().S,32),"300%",
             t->t.add(get.getAsInt()).add('%'));
         int h=Math.max(header.body().height(),Math.max(slider.body().height(),value.body().height()));
         addCentered(row,header,0,h);
@@ -122,11 +115,9 @@ final class FilterPanel extends GuiSection {
     /** Stable geometry even when the displayed number changes digit count. */
     private static final class FixedText extends RENDEROBJ.RenderImp {
         private final GText text;
-        private final boolean right;
         private final Consumer<GText> update;
-        FixedText(GText text,String widest,boolean right,Consumer<GText> update) {
+        FixedText(GText text,String widest,Consumer<GText> update) {
             this.text=text.normalify();
-            this.right=right;
             this.update=update;
             text.clear().add(widest);
             text.adjustWidth();
@@ -136,7 +127,7 @@ final class FilterPanel extends GuiSection {
             text.clear();
             update.accept(text);
             text.adjustWidth();
-            int x=right?body().x2()-text.width():body().x1();
+            int x=body().x2()-text.width();
             text.render(r,x,body().cY()-text.height()/2);
         }
     }

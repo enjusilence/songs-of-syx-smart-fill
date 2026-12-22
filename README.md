@@ -1,36 +1,47 @@
 # Smart Fill
 
-A terrain-aware flood fill brush for Songs of Syx. Draw farms, pastures,
-woodcutters, mines and fisheries over suitable terrain without painting every
-tile by hand.
+Smart Fill adds a green brush to the Songs of Syx room planner. Click a tile
+to select connected ground that meets your filters.
 
-- **Version:** 0.3.1
+- **Version:** 0.4.0
 - **Game version:** Songs of Syx v0.71.95
 
 ## Features
 
 | Room | Filters |
 | --- | --- |
+| Heavy buildings with a drawable area | Minimum foundation (0%, 33%, 50%, 67%, 100%) |
 | Farms and outdoor pastures | Minimum soil fertility and moisture |
 | Woodcutters | Minimum forest quality and moisture |
 | Mines | Any or Max ore richness, for the selected mineral |
-| Fisheries | Placeable shallow water; radius only |
+| Fisheries | Placeable shallow water |
 | Indoor farms | Minimum moisture; optional mountain-only filter |
 | Balticrawler pastures | Minimum moisture; optional mountain-only filter including a one-tile perimeter |
 
-- Set an exact percentage with the native input prompt, or use the slider.
-  Soil controls follow the game's actual fertility tiers; other percentage
-  controls step by five points.
+Soil and foundation sliders follow terrain tiers. Other percentage sliders
+step by five points. You can also type a percentage with the native input prompt.
 
 ## How to use
 
 1. Start planning a supported room.
 2. Select the green Smart Fill brush in the game's brush selector.
-3. Set the filters and radius.
+3. Set filters where available. Use the game's brush size controls.
 4. Click a suitable tile.
 
-The brush searches within a circular radius (1-55 tiles), using four-way
+Smart Fill uses the native round brush sizes (1×1 to 16×16) and four-way
 connectivity. Native placement restrictions and room size limits still apply.
+Start on an already selected tile to extend the plan. Reset restores the
+current category's filters without changing the brush size.
+
+**Upgrading from 0.3.x** preserves your filters. The game now manages brush
+size, so Smart Fill ignores saved radii. The largest brush is now 16×16.
+
+Buildings flagged as heavy share one profile. Min. foundation includes tiles at or above
+the selected whole percentage. The default is 67%. Choose 100% for the best
+ground or 0% to allow all levels. Typed and saved minimums between tiers
+round up to the next tier, preserving which tiles qualify.
+Indoor farms and pastures retain their own filters. Fixed layouts
+do not use the area brush.
 
 For Balticrawler pastures, Mountain only can include tiles immediately outside
 mountains, freeing mountain terrain for productive pasture tiles. Minimum
@@ -48,10 +59,9 @@ can trigger the game's compatibility warning.
 This is a Java code mod. The game's normal code-mod warning is expected.
 No game binaries are included.
 
-Smart Fill was developed and player-tested against Songs of Syx v0.71.95.
-The pure core tests and headless brush registration test pass against that
-version. Other game versions, other code mods and all save transitions have
-not been comprehensively tested.
+Smart Fill targets Songs of Syx v0.71.95. Automated tests cover the filter
+logic, brush registration and all 16 round brush sizes. Compatibility with
+other versions, other code mods and all save transitions remains unverified.
 
 When reporting a problem, include your exact game version, the room type
 and steps to reproduce it.
@@ -66,7 +76,7 @@ Provide the local Songs of Syx game JAR, which is not distributed here.
 ```
 
 The build compiles Java source, runs pure core tests and a headless game
-brush ABI test, then produces `dist/Smart Fill/`. It does not install
+brush ABI test with native footprint comparisons for all 16 sizes, then produces `dist/Smart Fill/`. It does not install
 the mod or start the game.
 
 Use `./build.ps1 -Dev` for a separately named development build.
