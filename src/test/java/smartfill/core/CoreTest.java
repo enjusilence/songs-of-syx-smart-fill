@@ -88,6 +88,9 @@ public final class CoreTest {
         check(MineMode.MAX.allows(true,0.01,1) && !MineMode.MAX.allows(true,1,0),"max means richness, not mineral amount");
         check(!MineMode.ANY.allows(false,1,1) && !MineMode.MAX.allows(true,0,1),"wrong and absent ore excluded");
         check(MineMode.fromQuality(1)==MineMode.ANY && MineMode.fromQuality(100)==MineMode.MAX,"legacy mine profile migration");
+        filterDisconnectedShape();
+        shapeLimits();
+        filterProfiles();
         var temp=Files.createTempDirectory("smartfill-core-test");
         var path=temp.resolve("profiles.json");
         try {
@@ -174,6 +177,78 @@ public final class CoreTest {
             check(restored.get(Production.FARM).equals(Production.FARM.defaults()),"recover malformed config");
         } finally { Files.deleteIfExists(path); Files.deleteIfExists(temp); }
         System.out.println("Core tests passed: "+cases);
+    }
+
+    private static void filterDisconnectedShape() {
+        var shape=new Bounds(0,0,4,1);
+        Tiles tiles=(x,y)->x==0||x==3?BLOCKED:ELIGIBLE;
+        var expected=java.util.List.of(new Point(1,0),new Point(2,0),new Point(4,0),
+            new Point(1,1),new Point(2,1),new Point(4,1));
+        check(ShapeFilter.select(shape,(x,y)->true,tiles,0,null,100,55).equals(expected),"disconnected 01101 rectangle");
+        var reverse=new HashSet<Point>();
+        for(int i=expected.size()-1;i>=0;i--) reverse.add(expected.get(i));
+        reverse.add(new Point(1,0));
+        check(ShapeFilter.select(shape,(x,y)->reverse.contains(new Point(x,y)),(x,y)->ELIGIBLE,0,null,100,55)
+            .equals(expected),"reverse order and duplicates preserve mask");
+        check(ShapeFilter.select(shape,(x,y)->true,tiles,0,null,2,55).equals(expected.subList(0,2)),
+            "separate islands do not reset capacity");
+        check(ShapeFilter.select(shape,(x,y)->false,(x,y)->{throw new AssertionError();},0,null,10,5).isEmpty(),
+            "empty mask never queries terrain");
+    }
+
+    private static void shapeLimits() {
+        var shape=new Bounds(0,0,99,1);
+        var existing=new Bounds(0,0,0,0);
+        check(ShapeFilter.select(shape,(x,y)->true,(x,y)->x==0&&y==0?EXISTING:ELIGIBLE,1,existing,2,55)
+            .equals(java.util.List.of(new Point(1,0))),"existing not counted twice");
+        check(ShapeFilter.select(shape,(x,y)->true,(x,y)->ELIGIBLE,1,existing,1,55).isEmpty(),"room full");
+        check(ShapeFilter.select(shape,(x,y)->x==99&&y==0||x==1&&y==1,(x,y)->ELIGIBLE,1,existing,20,55)
+            .equals(java.util.List.of(new Point(1,1))),"skip far tile and continue");
+        check(ShapeFilter.select(shape,(x,y)->true,(x,y)->ELIGIBLE,0,null,2047,55).size()==110,"native dimension over 16");
+        check(ShapeFilter.select(shape,(x,y)->x==99,(x,y)->ELIGIBLE,0,null,2047,55).size()==2,"first valid far from origin");
+        check(ShapeFilter.select(new Bounds(0,0,0,1),(x,y)->true,(x,y)->ELIGIBLE,1,new Bounds(0,54,0,55),2047,55)
+            .equals(java.util.List.of(new Point(0,1))),"inclusive existing height at map edge");
+    }
+
+    private static void filterProfiles() throws Exception {
+        var path=Files.createTempFile("smart-filter",".json");
+        try {
+            var store=new ProfileStore(path);
+            var ui=new BrushProfiles(store);
+            for(var k:Production.values()) check(!store.get(k).enabled(),"off by default "+k);
+            ui.select(Production.FARM);
+            ui.enabled(true);
+            ui.quality(50);
+            ui.moisture(20);
+            check(ui.profile().enabled(),"threshold edits keep toggle");
+            ui.select(Production.PASTURE);
+            check(!ui.profile().enabled(),"separate pasture state");
+            ui.select(Production.FARM);
+            ui.reset();
+            check(ui.profile().enabled() && ui.profile().quality()==75,"reset keeps toggle");
+            ui.select(Production.INDOOR_PASTURE);
+            ui.enabled(true);
+            ui.mountainOnly(false);
+            ui.select(Production.MINE);
+            ui.enabled(true);
+            ui.quality(100);
+            ui.flush();
+            store.load();
+            check(store.get(Production.FARM).enabled() && store.get(Production.MINE).enabled()
+                && store.get(Production.INDOOR_PASTURE).enabled(),"flags persist after edits");
+            check(!store.get(Production.PASTURE).enabled(),"independent after load");
+            check(Files.readString(path).contains("\"version\": 4"),"v4");
+            Files.writeString(path,"""
+                {"version":3,
+                 "FARM":{"quality":40,"moisture":30,"mountainOnly":true},
+                 "MINE":{"quality":bad},
+                 "BUILDING":{"quality":67,"moisture":0,"mountainOnly":false}}
+                """);
+            store.load();
+            check(store.get(Production.FARM).equals(new Production.Profile(40,30,true,false)),"v3 defaults off");
+            check(store.get(Production.BUILDING).equals(Production.BUILDING.defaults()),"v3 foundation");
+            check(store.get(Production.MINE).equals(Production.MINE.defaults()),"bad entry isolated");
+        } finally { Files.deleteIfExists(path); }
     }
 
     private static void indoorTerrain() {

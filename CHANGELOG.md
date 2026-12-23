@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — Smart Filter
+
+- Filter all nine vanilla brushes while expanding a supported room. Separate patches inside the shape are eligible, even if the starting tile fails the filter.
+- Smart Filter starts off and remembers your choice per room category. Existing filter values carry over. Reset keeps the switch in its current state.
+- When no tiles qualify, the preview shows "No matching tiles." Clicking leaves the plan and undo history unchanged.
+- The green Smart Fill brush still selects connected tiles. The game still checks room dimensions, area and final connectivity.
+
 ## 0.4.0 — Foundation filters and native brush sizes
 
 - Use Smart Fill when drawing heavy buildings that take Foundation into account. The shared minimum defaults to 67%. Choose 0%, 33%, 50%, 67% or 100% to match the terrain.

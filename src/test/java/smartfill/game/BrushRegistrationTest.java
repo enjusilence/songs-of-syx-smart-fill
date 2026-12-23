@@ -42,6 +42,18 @@ public final class BrushRegistrationTest {
             throw new AssertionError("duplicate registration");
         new NativeBrushAccess();
         compareNativeBrush();
+        NativeFilterProbe.verifyAbi();
+        var farm=smartfill.core.Production.FARM;
+        var fish=smartfill.core.Production.FISHERY;
+        assert BrushUiController.panelMode(farm,false,true,false)==BrushUiController.Mode.TOGGLE;
+        assert BrushUiController.panelMode(farm,false,true,true)==BrushUiController.Mode.EXPANDED;
+        assert BrushUiController.panelMode(farm,true,false,false)==BrushUiController.Mode.SMART;
+        assert BrushUiController.panelMode(farm,true,false,true)==BrushUiController.Mode.SMART;
+        assert BrushUiController.panelMode(fish,true,false,true)==BrushUiController.Mode.NONE;
+        assert BrushUiController.panelMode(fish,false,true,true)==BrushUiController.Mode.TOGGLE;
+        assert BrushUiController.panelMode(farm,false,false,true)==BrushUiController.Mode.NONE;
+        assert BrushUiController.panelMode(null,false,true,true)==BrushUiController.Mode.NONE;
+        System.out.println("Filter panel modes: PASS");
         System.out.println("Game ABI registration: PASS ("+count+" vanilla brushes preserved, 1 new brush)");
     }
 }

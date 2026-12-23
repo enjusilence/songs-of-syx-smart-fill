@@ -1,0 +1,5 @@
+Smart Fill 0.5.0 — Smart Filter
+
+• Turn on Smart Filter with any of the nine vanilla room brushes. Drag a rectangle across poor soil to select fertile patches on both sides in one stroke.
+• The switch starts off. All brushes share it for the current room category. Your saved filters carry over, and Reset leaves the switch alone.
+• The green Smart Fill brush still selects connected tiles. If the game requires a connected room, turn off Smart Filter and draw a bridge between patches.

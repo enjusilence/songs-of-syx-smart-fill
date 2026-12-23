@@ -37,6 +37,7 @@ try {
     # The game scans all .class entries. The hidden-class template is a resource,
     # and the compile-only shim must never be shipped.
     Copy-Item (Join-Path $template 'view/tool/SmartFillType.class') (Join-Path $classes 'smartfill/SmartFillType.bin')
+    Copy-Item (Join-Path $template 'settlement/room/main/placement/FilteredRoomArea.class') (Join-Path $classes 'smartfill/FilteredRoomArea.bin')
     Run-Checked $javac (@('--release','21','-encoding','UTF-8','-cp',"$classes;$GameJar",'-d',$tests) + $testSources)
     Run-Checked $java @('-ea','-cp',"$tests;$classes;$GameJar",'smartfill.core.CoreTest')
     Run-Checked $java @('-ea','-cp',"$tests;$classes;$GameJar",'smartfill.game.BrushRegistrationTest')

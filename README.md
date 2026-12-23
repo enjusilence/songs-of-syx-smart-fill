@@ -1,10 +1,11 @@
 # Smart Fill
 
-Smart Fill adds a green brush to the Songs of Syx room planner. Click a tile
-to select connected ground that meets your filters.
+Smart Fill adds terrain filters to the Songs of Syx room planner. Use the
+green brush to fill a connected area or apply the same filters to any of
+the nine vanilla brushes.
 
-- **Version:** 0.4.0
-- **Game version:** Songs of Syx v0.71.95
+- **Release:** 0.5.0
+- **Tested with:** Songs of Syx v0.71.96
 
 ## Features
 
@@ -21,7 +22,23 @@ to select connected ground that meets your filters.
 Soil and foundation sliders follow terrain tiers. Other percentage sliders
 step by five points. You can also type a percentage with the native input prompt.
 
-## How to use
+## Smart Filter with vanilla brushes
+
+Select a vanilla brush while expanding a supported room. Click **Smart Filter**
+to keep every suitable tile in its shape, including separate patches. For
+example, drag a rectangle across a strip of poor soil to select fertile land
+on both sides. Vanilla Fill first finds its usual area, then filters the result.
+
+The switch starts off, including when upgrading from 0.4.0. Your saved
+thresholds carry over. All vanilla brushes share the switch for the current room
+category. Switching categories restores that category's setting. The green
+Smart Fill brush always uses the same thresholds and requires a connected
+path. Reset restores filter values and leaves the switch alone.
+
+If the game requires a connected room, turn the switch off and draw a bridge
+before confirming construction. Shrinking a room is always unfiltered.
+
+## Green Smart Fill brush
 
 1. Start planning a supported room.
 2. Select the green Smart Fill brush in the game's brush selector.
@@ -59,7 +76,7 @@ can trigger the game's compatibility warning.
 This is a Java code mod. The game's normal code-mod warning is expected.
 No game binaries are included.
 
-Smart Fill targets Songs of Syx v0.71.95. Automated tests cover the filter
+Smart Fill 0.5.0 was tested on Songs of Syx v0.71.96. Automated tests cover the filter
 logic, brush registration and all 16 round brush sizes. Compatibility with
 other versions, other code mods and all save transitions remains unverified.
 
@@ -85,9 +102,10 @@ Use `./build.ps1 -Dev` for a separately named development build.
 
 - `smartfill.core`: independently testable search, profile values, persistence.
 - `smartfill.game`: narrow game integration.
-- `src/brush-template`: compile-time-only parent signature plus an original
-  brush subclass. Only the subclass bytecode is embedded as a data resource
-  and defined as a hidden nestmate of the game class at runtime.
+- `src/brush-template`: a compile-time-only signature and two hidden subclasses.
+  The mod registers a separate brush and extends the settlement's room area
+  tool to filter a completed shape before preview and placement. Both templates
+  ship as resources. The compile-time signature stays out of the JAR.
   This approach avoids replacing the original game class or shipping it.
   It depends on internal game ABI and needs checking on game updates.
 - `docs/roadmap.md`: design goals and release checklist.

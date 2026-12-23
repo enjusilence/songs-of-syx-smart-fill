@@ -23,7 +23,27 @@ import java.util.function.IntSupplier;
 
 /** A native GuiSection: click/drag handling stays with the game's tool manager. */
 final class FilterPanel extends GuiSection {
-    FilterPanel(Production kind,BrushProfiles profiles) {
+    FilterPanel(Production kind,BrushProfiles profiles,BrushUiController.Mode mode,Runnable onToggle) {
+        var content=new GuiSection();
+        if(mode!=BrushUiController.Mode.SMART) {
+            var toggle=new GButt.ButtPanel("Smart Filter") {
+                @Override protected void renAction() { selectedSet(profiles.profile(kind).enabled()); }
+                @Override protected void clickA() { onToggle.run(); }
+            };
+            toggle.hoverInfoSet("Filter all vanilla brushes for this room category. Separate patches can be selected.");
+            content.add(toggle,0,0);
+        }
+        if(mode==BrushUiController.Mode.EXPANDED) content.addDownC(6*C.SG,controls(kind,profiles));
+        if(mode==BrushUiController.Mode.SMART) content=controls(kind,profiles);
+        var background=new GPanel();
+        if(mode!=BrushUiController.Mode.TOGGLE)
+            background.setTitle(BuildFlavor.isDev()?"Smart Fill DEV":"Smart Fill");
+        background.inner().set(content.body());
+        add(background);
+        add(content);
+    }
+
+    private static GuiSection controls(Production kind,BrushProfiles profiles) {
         var content=new GuiSection();
         if(kind==Production.INDOOR_FARM || kind==Production.INDOOR_PASTURE) {
             var mountain=new GButt.ButtPanel("Mountain only") {
@@ -70,11 +90,7 @@ final class FilterPanel extends GuiSection {
         };
         defaults.hoverInfoSet("Restore the defaults for this room category.");
         content.add(defaults,content.body().x2()-defaults.body().width(),content.body().y2()+6*C.SG);
-        var background=new GPanel();
-        background.setTitle(BuildFlavor.isDev()?"Smart Fill DEV":"Smart Fill");
-        background.inner().set(content.body());
-        add(background);
-        add(content);
+        return content;
     }
 
     private static GButt.ButtPanel mineButton(String label,MineMode mode,BrushProfiles profiles) {

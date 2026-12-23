@@ -17,6 +17,7 @@ import snake2d.util.datatypes.AREA;
 import snake2d.util.map.MAP_SETTER;
 import smartfill.core.FilterValues;
 import smartfill.core.FloodSearch;
+import smartfill.core.ShapeFilter;
 import smartfill.core.IndoorTerrain;
 import smartfill.core.BrushProfiles;
 import smartfill.core.Production;
@@ -72,6 +73,24 @@ public final class SmartFillRuntime {
         var rect=((AREA)instanceField.get(placer)).body();
         return new FloodSearch.Bounds(rect.x1(),rect.y1(),rect.x2()-1,rect.y2()-1);
     }
+    private static FloodSearch.Tiles roomTiles(RoomPlacer placer,Production kind,Production.Profile profile) {
+        var blue=placer.blueprint();
+        return FloodSearch.roomTiles(SETT.ROOMS().placement.embryo::is,(x,y)->suitable(kind,profile,blue,x,y),
+            (x,y)->PLACEMENT.placable(x,y,blue,placer.buildOnWalls.is())==null &&
+                blue.constructor().placable(x,y,null,null)==null);
+    }
+
+    static java.util.List<FloodSearch.Point> select(RoomPlacer placer,Production kind,
+            Production.Profile profile,AREA area) throws ReflectiveOperationException {
+        int count=placer.size();
+        var existing=count==0?null:existingBounds(placer);
+        var r=area.body();
+        var shape=new FloodSearch.Bounds(Math.max(0,r.x1()),Math.max(0,r.y1()),
+            Math.min(SETT.TWIDTH,r.x2())-1,Math.min(SETT.THEIGHT,r.y2())-1);
+        return ShapeFilter.select(shape,area::is,roomTiles(placer,kind,profile),count,existing,
+            Room.MAX_SIZE-1,Room.MAX_DIM);
+    }
+
     public static void paint(int x,int y,int size,MAP_SETTER area) {
         if(profiles==null || VIEW.current()!=VIEW.s()) return;
         var placement=SETT.ROOMS().placement;
@@ -87,9 +106,7 @@ public final class SmartFillRuntime {
         try { bounds=count==0?null:existingBounds(placer); }
         catch(ReflectiveOperationException e) { return; }
         var request=new FloodSearch.Request(SETT.TWIDTH,SETT.THEIGHT,x,y,diameter,count,bounds,Room.MAX_SIZE-1,Room.MAX_DIM);
-        var tiles=FloodSearch.roomTiles(placement.embryo::is,(tx,ty)->suitable(kind,profile,blue,tx,ty),
-            (tx,ty)->PLACEMENT.placable(tx,ty,blue,placer.buildOnWalls.is())==null &&
-                blue.constructor().placable(tx,ty,null,null)==null);
+        var tiles=roomTiles(placer,kind,profile);
         for(var point:FloodSearch.search(request,tiles)) area.set(point.x(),point.y());
     }
 }

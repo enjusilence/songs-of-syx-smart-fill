@@ -15,17 +15,18 @@ public final class BrushProfiles {
     public Profile profile(Production production) { return store.get(production); }
     public void quality(int value) {
         var p=profile();
-        change(new Profile(Math.clamp(value,0,selected.maxQuality()),p.moisture(),p.mountainOnly()));
+        change(new Profile(Math.clamp(value,0,selected.maxQuality()),p.moisture(),p.mountainOnly(),p.enabled()));
     }
     public void moisture(int value) {
         var p=profile();
-        change(new Profile(p.quality(),Math.clamp(value,0,300),p.mountainOnly()));
+        change(new Profile(p.quality(),Math.clamp(value,0,300),p.mountainOnly(),p.enabled()));
     }
     public void mountainOnly(boolean value) {
         var p=profile();
-        change(new Profile(p.quality(),p.moisture(),value));
+        change(new Profile(p.quality(),p.moisture(),value,p.enabled()));
     }
-    public void reset() { change(selected.defaults()); }
+    public void enabled(boolean value) { change(profile().withEnabled(value)); }
+    public void reset() { change(selected.defaults().withEnabled(profile().enabled())); }
     private void change(Profile p) {
         p=selected.normalize(p);
         if(p.equals(profile())) return;

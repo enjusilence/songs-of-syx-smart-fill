@@ -12,22 +12,37 @@ import view.tool.ToolManager;
 /** Owns the contextual panel and selects the current filter profile. */
 final class BrushUiController {
     private final BrushProfiles profiles;
+    private final NativeFilterHook filter;
     private NativeBrushAccess access;
     private Production activeKind;
     private ToolManager activeManager;
     private PlacableMulti activePlacable;
     private FilterPanel panel;
+    enum Mode { NONE, SMART, TOGGLE, EXPANDED }
+    private Mode activeMode=Mode.NONE;
+
+    static Mode panelMode(Production kind,boolean smart,boolean vanilla,boolean enabled) {
+        if(kind==null) return Mode.NONE;
+        if(smart) return kind==Production.FISHERY?Mode.NONE:Mode.SMART;
+        if(!vanilla) return Mode.NONE;
+        return enabled && kind!=Production.FISHERY?Mode.EXPANDED:Mode.TOGGLE;
+    }
     private boolean disabled;
     private long nextSaveRetry;
 
-    BrushUiController(BrushProfiles profiles) { this.profiles=profiles; }
+    BrushUiController(BrushProfiles profiles) { this.profiles=profiles; filter=new NativeFilterHook(profiles); }
+
+    void update() {
+        if(!disabled && BrushRegistration.installed()!=null && VIEW.existTemp() && VIEW.current()==VIEW.s()) filter.prepare();
+        flush(false);
+    }
 
     void hover() {
         if(disabled || BrushRegistration.installed()==null) return;
         try {
             if(access==null) access=new NativeBrushAccess();
             var view=VIEW.current();
-            if(view==VIEW.s()) sync(VIEW.s().tools,true);
+            if(view==VIEW.s()) { filter.prepare(); sync(VIEW.s().tools,true); }
             else if(view==VIEW.world()) sync(VIEW.world().tools,false);
             else leave();
         } catch(Exception | LinkageError e) {
@@ -43,25 +58,31 @@ final class BrushUiController {
         var tool=access.multi(manager);
         var current=manager.placer.getCurrent();
         boolean currentMulti=current instanceof PlacableMulti && manager.is(current);
-        Production kind=null;
-        if(settlement && currentMulti) {
-            var room=SETT.ROOMS().placement.placer;
-            if(current==room.area()) kind=SmartFillRuntime.kind(room.blueprint());
-        }
+        var room=settlement && currentMulti?SETT.ROOMS().placement.placer:null;
+        var kind=room!=null && current==room.area()?SmartFillRuntime.kind(room.blueprint()):null;
         access.available(tool,kind!=null);
-        boolean smart=currentMulti && access.type(tool)==BrushRegistration.installed();
-        if(!smart || kind==null) {
+        var type=currentMulti?access.type(tool):null;
+        boolean smart=type==BrushRegistration.installed();
+        boolean enabled=kind!=null && profiles.profile(kind).enabled();
+        boolean vanilla=NativeFilterHook.vanilla(type) && filter.available(current,enabled);
+        Mode mode=panelMode(kind,smart,vanilla,enabled);
+        if(mode==Mode.NONE) {
             leave();
-            if(smart) access.fallback(tool,(PlacableMulti)current);
+            if(smart && kind==null) access.fallback(tool,(PlacableMulti)current);
             return;
         }
         var placable=(PlacableMulti)current;
-        if(activeKind!=kind || activeManager!=manager || activePlacable!=placable) {
+        if(activeMode!=mode || activeKind!=kind || activeManager!=manager || activePlacable!=placable) {
+            activeMode=mode;
             activeKind=kind;
             activeManager=manager;
             activePlacable=placable;
             profiles.select(kind);
-            panel=kind==Production.FISHERY?null:new FilterPanel(kind,profiles);
+            panel=new FilterPanel(kind,profiles,mode,()->{
+                if(activeKind!=kind || activeMode!=mode || manager.placer.getCurrent()!=placable) return;
+                profiles.enabled(!profiles.profile().enabled());
+                filter.invalidate();
+            });
         }
         if(panel==null) return;
         var renders=access.renders(manager);
@@ -78,6 +99,7 @@ final class BrushUiController {
 
     private void leave() {
         if(activeKind==null) return;
+        activeMode=Mode.NONE;
         activeKind=null;
         activeManager=null;
         activePlacable=null;

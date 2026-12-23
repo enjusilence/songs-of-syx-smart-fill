@@ -12,7 +12,7 @@ public final class ProfileStore {
     private final EnumMap<Production,Profile> profiles=new EnumMap<>(Production.class);
     private static final Pattern VERSION=Pattern.compile("\\\"version\\\"\\s*:\\s*(\\d+)");
     private static final Pattern ENTRY=Pattern.compile(
-        "\"([A-Z_]+)\"\\s*:\\s*\\{\\s*\"quality\"\\s*:\\s*(\\d+)\\s*,\\s*\"moisture\"\\s*:\\s*(\\d+)\\s*,\\s*(?:\"radius\"\\s*:\\s*\\d+\\s*,\\s*)?\"mountainOnly\"\\s*:\\s*(true|false)\\s*\\}");
+        "\"([A-Z_]+)\"\\s*:\\s*\\{\\s*\"quality\"\\s*:\\s*(\\d+)\\s*,\\s*\"moisture\"\\s*:\\s*(\\d+)\\s*,\\s*(?:\"radius\"\\s*:\\s*\\d+\\s*,\\s*)?\"mountainOnly\"\\s*:\\s*(true|false)\\s*(?:,\\s*\"enabled\"\\s*:\\s*(true|false)\\s*)?\\}");
     public ProfileStore(Path path) { this.path=path; }
     public Profile get(Production kind) { return profiles.getOrDefault(kind,kind.defaults()); }
     public void put(Production kind,Profile p) { profiles.put(kind,kind.normalize(p)); }
@@ -33,20 +33,20 @@ public final class ProfileStore {
                 if(schema.equals("1")&&moisture==0&&(kind==Production.INDOOR_FARM||kind==Production.INDOOR_PASTURE))
                     moisture=kind.defaults().moisture();
                 put(kind,new Profile(Integer.parseInt(m.group(2)),moisture,
-                    Boolean.parseBoolean(m.group(4))));
+                    Boolean.parseBoolean(m.group(4)),schema.equals("4") && Boolean.parseBoolean(m.group(5))));
             } catch(IllegalArgumentException ignored) { /* default for corrupt/unknown profile */ }
         }
     }
     public void save() throws IOException {
         var absolute=path.toAbsolutePath();
         Files.createDirectories(absolute.getParent());
-        var json=new StringBuilder("{\n  \"version\": 3");
+        var json=new StringBuilder("{\n  \"version\": 4");
         for(var kind:Production.values()) {
             var p=get(kind);
             json.append(",\n  \"").append(kind.name()).append("\": {\"quality\": ")
                 .append(p.quality()).append(", \"moisture\": ").append(p.moisture())
                 .append(", \"mountainOnly\": ")
-                .append(p.mountainOnly()).append('}');
+                .append(p.mountainOnly()).append(", \"enabled\": ").append(p.enabled()).append('}');
         }
         json.append("\n}\n");
         Path tmp=Files.createTempFile(absolute.getParent(),"smartfill-",".tmp");

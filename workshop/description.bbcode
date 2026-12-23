@@ -1,22 +1,33 @@
 [h1]Smart Fill[/h1]
-Stop painting farmland one tile at a time. Smart Fill adds a separate terrain-aware brush to the game's room planner. It automatically fills connected, suitable tiles within the brush radius.
+Smart Fill adds filters to room planning brushes so you can select only the tiles you want.
 
-[h2]Features[/h2]
+[h2]Filters[/h2]
 [list]
 [*]Farms and outdoor pastures: minimum soil fertility and moisture.
 [*]Woodcutters: minimum forest quality and moisture.
 [*]Mines: choose any mineral-bearing tiles or only high-richness deposits of the selected mineral.
-[*]Fisheries: fill connected, placeable shallow water.
+[*]Fisheries: placeable shallow water.
 [*]Indoor farms: minimum moisture and optional mountain-only filter.
 [*]Balticrawler pastures: minimum moisture and an optional mountain-only filter that includes a one-tile perimeter outside mountains.
 [*]Heavy buildings: minimum Foundation.
 [/list]
 
+[h2]Modes[/h2]
+[h3]Filters[/h3]
+Enable Smart Filter on any of the nine vanilla brushes to select only tiles that match your filters.
+
+[img]https://raw.githubusercontent.com/enjusilence/songs-of-syx-smart-fill/master/workshop/media/0.5.0/Smart-Filter.gif[/img]
+
+[h3]Smart Fill[/h3]
+Use the custom green brush to fill a single connected area. Starting from the tile you click, the brush spreads to neighboring tiles that match your filters, up to the edge of the brush.
+
+[img]https://raw.githubusercontent.com/enjusilence/songs-of-syx-smart-fill/master/workshop/media/0.5.0/Smart-Fill.gif[/img]
+
 [h2]How to use[/h2]
-Start drawing the area of a supported room. Select the green Smart Fill brush, set your filters and radius, then click a tile. Native placement restrictions and room size limits still apply.
+Start drawing the area of a supported room. Select the green Smart Fill brush or enable brush filters on any vanilla brush. Set your filters, then click with Smart Fill or draw as usual with a vanilla brush. Native placement restrictions and room size limits still apply.
 
 [h2]Compatibility[/h2]
-Developed for Songs of Syx v0.71.95. Other game versions and interactions with other code mods are not verified. The normal game's code-mod warning is expected: this is a Java script mod, not just a data pack. No game binaries are included.
+Tested on Songs of Syx v0.71.96. Other game versions and interactions with other code mods are not verified. The normal game's code-mod warning is expected: this is a Java script mod, not just a data pack. No game binaries are included.
 
 Please report issues with the exact game version and the room type.
 

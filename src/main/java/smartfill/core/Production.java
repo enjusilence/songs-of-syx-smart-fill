@@ -25,10 +25,16 @@ public enum Production {
             case BUILDING -> TerrainLevels.FOUNDATION.ceiling(p.quality());
             default -> Math.clamp(p.quality(),0,maxQuality());
         };
-        return new Profile(quality,p.moisture(),p.mountainOnly());
+        return new Profile(quality,p.moisture(),p.mountainOnly(),p.enabled());
     }
     /** Primary quality is production-specific; moisture is a percentage. */
-    public record Profile(int quality,int moisture,boolean mountainOnly) {
+    public record Profile(int quality,int moisture,boolean mountainOnly,boolean enabled) {
+        public Profile(int quality,int moisture,boolean mountainOnly) {
+            this(quality,moisture,mountainOnly,false);
+        }
+        public Profile withEnabled(boolean enabled) {
+            return new Profile(quality,moisture,mountainOnly,enabled);
+        }
         public Profile {
             if(quality<0||quality>200||moisture<0||moisture>300)
                 throw new IllegalArgumentException("Invalid Smart Fill profile");

@@ -18,7 +18,7 @@ public final class SmartFillScript implements SCRIPT {
         SmartFillRuntime.loadProfiles();
         var ui=new BrushUiController(SmartFillRuntime.profiles());
         return new SCRIPT_INSTANCE() {
-            @Override public void update(double ds) { ui.flush(false); }
+            @Override public void update(double ds) { ui.update(); }
             @Override public void hover(COORDINATE position,boolean moved) { ui.hover(); }
             @Override public void save(FilePutter file) { ui.flush(true); }
             @Override public void load(FileGetter file) {}
