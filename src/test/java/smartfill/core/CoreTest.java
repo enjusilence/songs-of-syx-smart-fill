@@ -16,6 +16,37 @@ public final class CoreTest {
         check(Production.INDOOR_PASTURE.defaults().moisture()==20,"indoor pasture starts at 20% moisture");
         check(Production.INDOOR_FARM.defaults().moisture()==20,"indoor farm starts at 20% moisture");
         indoorTerrain();
+        var mask=new PreviewMask();
+        mask.capture(5,7,10,10,(x,y)->x!=6);
+        mask.subtract((x,y)->x==5,(x,y)->x==7,(x,y)->x!=9);
+        check(mask.at(5,8)==PreviewMask.NONE,"accepted tile remains native");
+        check(mask.at(6,8)==PreviewMask.NONE,"preserve holes in native brush");
+        check(mask.at(7,8)==PreviewMask.NONE,"existing tiles stay visible");
+        check(mask.at(8,8)==PreviewMask.NONE,"no grid on filtered interior");
+        check(mask.at(8,7)==PreviewMask.GHOST,"filtered perimeter");
+        check(mask.contains(7,8) && mask.contains(8,8) && mask.contains(9,8),
+            "existing, filtered and invalid neighbors share the brush outline");
+        check(!mask.contains(6,8) && mask.contains(5,8),"preserve holes and accepted neighbors");
+        check(mask.at(9,8)==PreviewMask.INVALID,"native restriction");
+        mask.capture(0,0,1,1,(x,y)->true);
+        mask.subtract((x,y)->false,(x,y)->false,(x,y)->true);
+        check(mask.at(0,0)==PreviewMask.GHOST,"fully rejected single tile");
+        check(mask.at(-1,0)==0 && mask.at(1,0)==0 && mask.at(0,1)==0 && mask.at(0,-1)==0,"clear border on resize");
+        mask.capture(0,0,5,5,(x,y)->inBrush(x-2,y-2,5));
+        var connected=search(new Request(5,5,2,2,5,0,null,25,5),(x,y)->x==3?BLOCKED:ELIGIBLE);
+        mask.subtract((x,y)->connected.contains(new Point(x,y)),(x,y)->false,(x,y)->true);
+        check(mask.at(2,2)==0 && mask.at(3,2)==0 && mask.at(4,2)==PreviewMask.GHOST,
+            "disconnected brush shows only its perimeter");
+        check(mask.at(3,0)==PreviewMask.GHOST && mask.contains(2,0),"join to accepted perimeter");
+        check(mask.at(1,1)==PreviewMask.NONE,"no inner lines on accepted cells");
+        check(mask.at(0,0)==0,"round brush corners remain clear");
+        mask.capture(0,0,5,5,(x,y)->true);
+        mask.subtract((x,y)->false,(x,y)->false,(x,y)->x<2);
+        for(int y=0;y<5;y++) for(int x=0;x<5;x++) {
+            boolean border=x==0 || x==4 || y==0 || y==4;
+            check(mask.at(x,y)==(!border?PreviewMask.NONE:x<2?PreviewMask.GHOST:PreviewMask.INVALID),
+                "no inner lines across red and gray");
+        }
         check(FilterValues.allowsFoundation(1,100) && !FilterValues.allowsFoundation(2.0/3,100),"best foundation only");
         check(FilterValues.allowsFoundation(2.0/3,67) && !FilterValues.allowsFoundation(1.0/3,34),"whole percentages");
         check(FilterValues.allowsFoundation(0.5,50) && !FilterValues.allowsFoundation(0.5,51),"rock threshold inclusive");

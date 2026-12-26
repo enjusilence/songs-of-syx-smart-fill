@@ -13,6 +13,7 @@ import view.tool.ToolManager;
 final class BrushUiController {
     private final BrushProfiles profiles;
     private final NativeFilterHook filter;
+    private final BrushPreview preview;
     private NativeBrushAccess access;
     private Production activeKind;
     private ToolManager activeManager;
@@ -30,7 +31,11 @@ final class BrushUiController {
     private boolean disabled;
     private long nextSaveRetry;
 
-    BrushUiController(BrushProfiles profiles) { this.profiles=profiles; filter=new NativeFilterHook(profiles); }
+    BrushUiController(BrushProfiles profiles) {
+        this.profiles=profiles;
+        filter=new NativeFilterHook(profiles);
+        preview=new BrushPreview(profiles,filter);
+    }
 
     void update() {
         if(!disabled && BrushRegistration.installed()!=null && VIEW.existTemp() && VIEW.current()==VIEW.s()) filter.prepare();
@@ -65,6 +70,7 @@ final class BrushUiController {
         boolean smart=type==BrushRegistration.installed();
         boolean enabled=kind!=null && profiles.profile(kind).enabled();
         boolean vanilla=NativeFilterHook.vanilla(type) && filter.available(current,enabled);
+        if(kind!=null && (smart || vanilla && enabled)) preview.attach(manager,access);
         Mode mode=panelMode(kind,smart,vanilla,enabled);
         if(mode==Mode.NONE) {
             leave();

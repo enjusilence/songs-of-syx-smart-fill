@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 — Brush outlines
+
+- Keep the brush visible when every tile is filtered out, including when the starting tile blocks Smart Fill.
+- Draw the native dashed outline in gray for filtered terrain and red for placement restrictions. Keep the green grid on selected tiles.
+- Selection, room limits and undo behavior are unchanged.
+
 ## 0.5.0 — Smart Filter
 
 - Filter all nine vanilla brushes while expanding a supported room. Separate patches inside the shape are eligible, even if the starting tile fails the filter.

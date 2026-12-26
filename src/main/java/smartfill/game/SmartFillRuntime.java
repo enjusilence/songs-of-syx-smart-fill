@@ -73,11 +73,15 @@ public final class SmartFillRuntime {
         var rect=((AREA)instanceField.get(placer)).body();
         return new FloodSearch.Bounds(rect.x1(),rect.y1(),rect.x2()-1,rect.y2()-1);
     }
+    static boolean canPlace(RoomPlacer placer,int x,int y) {
+        var blue=placer.blueprint();
+        return PLACEMENT.placable(x,y,blue,placer.buildOnWalls.is())==null &&
+            blue.constructor().placable(x,y,null,null)==null;
+    }
     private static FloodSearch.Tiles roomTiles(RoomPlacer placer,Production kind,Production.Profile profile) {
         var blue=placer.blueprint();
         return FloodSearch.roomTiles(SETT.ROOMS().placement.embryo::is,(x,y)->suitable(kind,profile,blue,x,y),
-            (x,y)->PLACEMENT.placable(x,y,blue,placer.buildOnWalls.is())==null &&
-                blue.constructor().placable(x,y,null,null)==null);
+            (x,y)->canPlace(placer,x,y));
     }
 
     static java.util.List<FloodSearch.Point> select(RoomPlacer placer,Production kind,

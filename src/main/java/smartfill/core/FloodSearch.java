@@ -37,6 +37,13 @@ public final class FloodSearch {
         }
     }
 
+    /** Even native brushes center half a tile up and left. */
+    public static boolean inBrush(int dx,int dy,int diameter) {
+        int offset=1-(diameter&1);
+        int a=2*dx+offset,b=2*dy+offset;
+        return a*a+b*b<=diameter*diameter;
+    }
+
     public static List<Point> search(Request r, Tiles tiles) {
         if (r.x < 0 || r.x >= r.width || r.y < 0 || r.y >= r.height ||
             r.existingCount >= r.maxCount) return List.of();
@@ -52,9 +59,6 @@ public final class FloodSearch {
         queue[write++]=start;
         Bounds bounds=r.existingBounds;
         var added=new ArrayList<Point>();
-        // Double the coordinates: even native brushes center half a tile up and left.
-        int offset=low-high;
-        int diameterSquared=r.diameter*r.diameter;
         int[] dx={0,1,0,-1}, dy={-1,0,1,0};
         while (read<write && r.existingCount+added.size()<r.maxCount) {
             int idx=queue[read++], x=left+idx%w, y=top+idx/w;
@@ -69,8 +73,7 @@ public final class FloodSearch {
             for(int i=0;i<4;i++) {
                 int nx=x+dx[i], ny=y+dy[i];
                 if(nx<left||nx>right||ny<top||ny>bottom) continue;
-                int a=2*(nx-r.x)+offset,b=2*(ny-r.y)+offset;
-                if(a*a+b*b>diameterSquared) continue;
+                if(!inBrush(nx-r.x,ny-r.y,r.diameter)) continue;
                 int n=(ny-top)*w+nx-left;
                 if(!seen[n]) { seen[n]=true; queue[write++]=n; }
             }

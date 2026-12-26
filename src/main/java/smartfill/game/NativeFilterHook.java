@@ -73,7 +73,7 @@ final class NativeFilterHook {
         return remaining==0?"No matching tiles.":null;
     }
 
-    private CharSequence filter(AREA area,PLACER_TYPE type) {
+    CharSequence filter(AREA area,PLACER_TYPE type) {
         if(!vanilla(type) || area!=ToolPlacer.area() || VIEW.current()!=VIEW.s() ||
             VIEW.s().tools.placer.getCurrent()!=installed) return null;
         try {

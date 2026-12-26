@@ -1,4 +1,4 @@
-VERSION: "0.5.0",
+VERSION: "0.5.1",
 NAME: "Smart Fill",
 DESC: "Select connected terrain with the green Smart Fill brush or apply terrain filters to any of the nine vanilla room brushes.",
 AUTHOR: "EnjuSilence",

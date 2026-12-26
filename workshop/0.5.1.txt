@@ -1,0 +1,4 @@
+Smart Fill 0.5.1 — Brush outlines
+
+• The brush stays visible even when no tiles match your filters. This works with Smart Fill and all nine vanilla brushes with Smart Filter enabled.
+• A gray dashed outline shows where the filter excluded tiles. Red marks where the game blocks construction. Only selected tiles show the green grid.

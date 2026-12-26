@@ -1,4 +1,4 @@
-VERSION: "0.5.0-dev",
+VERSION: "0.5.1-dev",
 NAME: "Smart Fill DEV",
 DESC: "Smart Filter for vanilla room brushes and connected Smart Fill. Filter settings are saved per room category.",
 AUTHOR: "EnjuSilence",

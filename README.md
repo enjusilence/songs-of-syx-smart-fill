@@ -4,7 +4,7 @@ Smart Fill adds terrain filters to the Songs of Syx room planner. Use the
 green brush to fill a connected area or apply the same filters to any of
 the nine vanilla brushes.
 
-- **Release:** 0.5.0
+- **Release:** 0.5.1
 - **Tested with:** Songs of Syx v0.71.96
 
 ## Features
@@ -21,6 +21,12 @@ the nine vanilla brushes.
 
 Soil and foundation sliders follow terrain tiers. Other percentage sliders
 step by five points. You can also type a percentage with the native input prompt.
+
+## Brush preview
+
+Both modes keep the brush outline visible even when no tiles qualify.
+The green grid shows selected tiles. A gray dashed outline marks filtered
+parts of the brush, and red marks terrain where the game blocks placement.
 
 ## Smart Filter with vanilla brushes
 
@@ -76,7 +82,7 @@ can trigger the game's compatibility warning.
 This is a Java code mod. The game's normal code-mod warning is expected.
 No game binaries are included.
 
-Smart Fill 0.5.0 was tested on Songs of Syx v0.71.96. Automated tests cover the filter
+Smart Fill 0.5.1 was tested on Songs of Syx v0.71.96. Automated tests cover the filter
 logic, brush registration and all 16 round brush sizes. Compatibility with
 other versions, other code mods and all save transitions remains unverified.
 
